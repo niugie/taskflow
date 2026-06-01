@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — 任务协作</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Auth Screen -->
+    <div id="auth-screen" class="auth-screen">
+      <div class="auth-card">
+        <div class="auth-brand">
+          <div class="logo">TF</div>
+          <h1>TaskFlow</h1>
+          <p>简易任务看板，支持拖拽和实时同步</p>
+        </div>
+        <div class="auth-tabs">
+          <button class="tab active" data-tab="login">登录</button>
+          <button class="tab" data-tab="register">注册</button>
+        </div>
+        <form id="login-form" class="auth-form">
+          <label>邮箱<input type="email" name="email" placeholder="you@example.com" required /></label>
+          <label>密码<input type="password" name="password" placeholder="至少 6 位" required /></label>
+          <button type="submit" class="btn btn-primary">登录</button>
+        </form>
+        <form id="register-form" class="auth-form hidden">
+          <label>用户名<input type="text" name="username" placeholder="3-50 字符" required minlength="3" /></label>
+          <label>邮箱<input type="email" name="email" placeholder="you@example.com" required /></label>
+          <label>密码<input type="password" name="password" placeholder="至少 6 位" required minlength="6" /></label>
+          <button type="submit" class="btn btn-primary">注册</button>
+        </form>
+        <p id="auth-error" class="error-msg hidden"></p>
+      </div>
+    </div>
+
+    <!-- Main App -->
+    <div id="main-screen" class="main-screen hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="logo small">TF</div>
+          <span class="brand-name">TaskFlow</span>
+        </div>
+        <div class="topbar-right">
+          <span id="user-label" class="user-label"></span>
+          <button id="logout-btn" class="btn btn-ghost">退出</button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <h2>项目</h2>
+            <button id="new-project-btn" class="btn btn-icon" title="新建项目">+</button>
+          </div>
+          <ul id="project-list" class="project-list"></ul>
+        </aside>
+
+        <main class="content">
+          <div id="empty-state" class="empty-state">
+            <div class="empty-icon">📋</div>
+            <h3>选择一个项目</h3>
+            <p>在左侧创建或选择项目，开始管理任务</p>
+          </div>
+
+          <div id="board" class="board hidden">
+            <div class="board-header">
+              <div>
+                <h2 id="project-title"></h2>
+                <p id="project-desc" class="muted"></p>
+              </div>
+              <div class="board-header-actions">
+                <span id="ws-status" class="ws-status offline" title="WebSocket 实时同步">● 离线</span>
+                <button id="new-task-btn" class="btn btn-primary">+ 新建任务</button>
+              </div>
+            </div>
+
+            <div id="stats-bar" class="stats-bar"></div>
+
+            <div class="board-toolbar">
+              <input id="search-input" type="search" placeholder="搜索任务标题或描述..." />
+            </div>
+
+            <div class="board-body">
+              <div class="kanban">
+                <div class="column" data-status="todo">
+                  <div class="column-header todo"><span>待办</span><span class="count" id="count-todo">0</span></div>
+                  <div class="column-body" id="col-todo"></div>
+                </div>
+                <div class="column" data-status="in_progress">
+                  <div class="column-header progress"><span>进行中</span><span class="count" id="count-progress">0</span></div>
+                  <div class="column-body" id="col-progress"></div>
+                </div>
+                <div class="column" data-status="done">
+                  <div class="column-header done"><span>已完成</span><span class="count" id="count-done">0</span></div>
+                  <div class="column-body" id="col-done"></div>
+                </div>
+              </div>
+
+              <aside class="activity-panel">
+                <h3>动态</h3>
+                <ul id="activity-list" class="activity-list"></ul>
+              </aside>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Task Detail / Comments -->
+    <div id="task-drawer" class="drawer hidden">
+      <div class="drawer-backdrop"></div>
+      <div class="drawer-panel">
+        <div class="drawer-header">
+          <h3 id="drawer-task-title"></h3>
+          <button id="drawer-close" class="btn btn-ghost btn-sm">关闭</button>
+        </div>
+        <p id="drawer-task-desc" class="muted"></p>
+        <div class="comments-section">
+          <h4>评论</h4>
+          <ul id="comment-list" class="comment-list"></ul>
+          <form id="comment-form" class="comment-form">
+            <textarea name="content" placeholder="写下评论..." required rows="2"></textarea>
+            <button type="submit" class="btn btn-primary btn-sm">发送</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal -->
+    <div id="modal" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-box">
+        <h3 id="modal-title"></h3>
+        <form id="modal-form"></form>
+        <div class="modal-actions">
+          <button type="button" id="modal-cancel" class="btn btn-ghost">取消</button>
+          <button type="submit" form="modal-form" class="btn btn-primary">确认</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" class="toast hidden"></div>
+  </div>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
