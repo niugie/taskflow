@@ -48,8 +48,11 @@ def client(db_session, monkeypatch):
     monkeypatch.setattr("app.redis_client.redis_client", fake_redis)
 
     test_engine = db_session.get_bind()
+    test_session_factory = sessionmaker(autocommit=False, autoflush=False, bind=test_engine)
     monkeypatch.setattr("app.database.engine", test_engine)
     monkeypatch.setattr("app.main.engine", test_engine)
+    monkeypatch.setattr("app.database.SessionLocal", test_session_factory)
+    monkeypatch.setattr("app.routers.ws.SessionLocal", test_session_factory)
 
     from app.main import app
 
